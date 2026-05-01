@@ -1,0 +1,317 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.qz { padding: 1.5rem 0; font-family: var(--font-sans); }
+.screen { display: none; }
+.screen.active { display: block; }
+.topic-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 1rem; }
+.topic-btn { padding: 1rem; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-lg); background: var(--color-background-primary); color: var(--color-text-primary); cursor: pointer; text-align: left; font-size: 14px; }
+.topic-btn:hover { background: var(--color-background-secondary); }
+.topic-icon { font-size: 20px; display: block; margin-bottom: 6px; }
+.topic-name { font-weight: 500; display: block; font-size: 14px; }
+.topic-count { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; display: block; }
+.q-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; font-size: 13px; color: var(--color-text-secondary); }
+.progress-bar { height: 3px; background: var(--color-border-tertiary); border-radius: 2px; margin-bottom: 1.5rem; }
+.progress-fill { height: 100%; background: var(--color-text-info); border-radius: 2px; transition: width 0.3s; }
+.question-text { font-size: 17px; font-weight: 500; line-height: 1.5; color: var(--color-text-primary); margin-bottom: 1.5rem; }
+.options { display: flex; flex-direction: column; gap: 8px; }
+.opt-btn { padding: 12px 16px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); cursor: pointer; text-align: left; font-size: 14px; display: flex; align-items: center; gap: 10px; }
+.opt-btn:hover:not(:disabled) { background: var(--color-background-secondary); }
+.opt-btn:disabled { cursor: default; }
+.opt-btn.correct { background: var(--color-background-success); border-color: var(--color-border-success); color: var(--color-text-success); }
+.opt-btn.wrong { background: var(--color-background-danger); border-color: var(--color-border-danger); color: var(--color-text-danger); }
+.opt-label { width: 22px; height: 22px; border-radius: 50%; border: 0.5px solid var(--color-border-secondary); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; flex-shrink: 0; }
+.explanation { margin-top: 1rem; padding: 12px 14px; background: var(--color-background-secondary); border-radius: var(--border-radius-md); font-size: 13px; color: var(--color-text-secondary); line-height: 1.6; border-left: 2px solid var(--color-border-info); border-radius: 0; }
+.next-btn { margin-top: 1.5rem; padding: 10px 20px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); cursor: pointer; font-size: 14px; }
+.next-btn:hover { background: var(--color-background-secondary); }
+.score-ring { width: 100px; height: 100px; margin: 0 auto 1.5rem; position: relative; }
+.score-ring svg { transform: rotate(-90deg); }
+.score-label { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; }
+.score-num { font-size: 22px; font-weight: 500; color: var(--color-text-primary); display: block; }
+.score-of { font-size: 12px; color: var(--color-text-secondary); }
+.result-title { text-align: center; font-size: 18px; font-weight: 500; margin-bottom: 6px; }
+.result-sub { text-align: center; font-size: 14px; color: var(--color-text-secondary); margin-bottom: 1.5rem; }
+.stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+.stat-c { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px; text-align: center; }
+.stat-n { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+.stat-l { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+.result-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.review-list { margin-top: 1.5rem; display: flex; flex-direction: column; gap: 10px; }
+.review-item { padding: 12px 14px; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); font-size: 13px; }
+.review-item.rr { border-color: var(--color-border-success); background: var(--color-background-success); }
+.review-item.rw { border-color: var(--color-border-danger); background: var(--color-background-danger); }
+.review-q { font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+.review-a { color: var(--color-text-secondary); font-size: 12px; }
+.back-btn { font-size: 13px; color: var(--color-text-secondary); background: none; border: none; cursor: pointer; padding: 0; margin-bottom: 1rem; }
+.back-btn:hover { color: var(--color-text-primary); }
+</style>
+
+<div class="qz">
+  <h2 class="sr-only">Interactive quiz app — choose a topic and test your knowledge</h2>
+
+  <div class="screen active" id="screen-home">
+    <p style="font-size:18px;font-weight:500;margin-bottom:4px;">Pick a topic</p>
+    <p style="font-size:13px;color:var(--color-text-secondary);margin-bottom:1rem;">10 questions per quiz</p>
+    <div class="topic-grid" id="topic-grid"></div>
+  </div>
+
+  <div class="screen" id="screen-quiz">
+    <button class="back-btn" onclick="goHome()">← back to topics</button>
+    <div class="q-meta">
+      <span id="q-topic-label"></span>
+      <span id="q-counter"></span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="q-progress"></div></div>
+    <div class="question-text" id="q-text"></div>
+    <div class="options" id="q-options"></div>
+    <div class="explanation" id="q-explanation" style="display:none;"></div>
+    <button class="next-btn" id="q-next" style="display:none;" onclick="nextQ()">next question →</button>
+  </div>
+
+  <div class="screen" id="screen-result">
+    <div class="score-ring">
+      <svg width="100" height="100" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="42" fill="none" stroke="var(--color-border-tertiary)" stroke-width="8"/>
+        <circle cx="50" cy="50" r="42" fill="none" stroke="var(--color-text-info)" stroke-width="8" stroke-linecap="round"
+          stroke-dasharray="264" id="score-arc" stroke-dashoffset="264"/>
+      </svg>
+      <div class="score-label"><span class="score-num" id="score-num">0</span><span class="score-of" id="score-of">/ 10</span></div>
+    </div>
+    <div class="result-title" id="result-title"></div>
+    <div class="result-sub" id="result-sub"></div>
+    <div class="stats-row">
+      <div class="stat-c"><div class="stat-n" id="res-correct" style="color:var(--color-text-success);">0</div><div class="stat-l">correct</div></div>
+      <div class="stat-c"><div class="stat-n" id="res-wrong" style="color:var(--color-text-danger);">0</div><div class="stat-l">wrong</div></div>
+      <div class="stat-c"><div class="stat-n" id="res-pct">0%</div><div class="stat-l">score</div></div>
+    </div>
+    <div class="result-actions">
+      <button class="next-btn" onclick="retryQuiz()">retry same topic</button>
+      <button class="next-btn" onclick="goHome()">choose new topic</button>
+      <button class="next-btn" onclick="toggleReview()">review answers</button>
+    </div>
+    <div class="review-list" id="review-list" style="display:none;"></div>
+  </div>
+</div>
+
+<script>
+const TOPICS = [
+  { id:'science', name:'Science', icon:'🔬', color:'var(--color-text-info)' },
+  { id:'history', name:'History', icon:'📜', color:'var(--color-text-warning)' },
+  { id:'geo', name:'Geography', icon:'🌍', color:'var(--color-text-success)' },
+  { id:'tech', name:'Technology', icon:'💻', color:'var(--color-text-secondary)' },
+  { id:'math', name:'Mathematics', icon:'➗', color:'var(--color-text-danger)' },
+  { id:'culture', name:'Pop culture', icon:'🎬', color:'var(--color-text-primary)' },
+];
+
+const QUESTIONS = {
+  science: [
+    {q:"What is the chemical symbol for gold?",o:["Au","Ag","Fe","Pb"],a:0,e:"Gold's symbol Au comes from the Latin word 'aurum'."},
+    {q:"How many bones are in the adult human body?",o:["196","206","216","186"],a:1,e:"Adults have 206 bones; babies start with around 270 and many fuse over time."},
+    {q:"What planet is known as the Red Planet?",o:["Venus","Jupiter","Mars","Saturn"],a:2,e:"Mars appears reddish due to iron oxide (rust) on its surface."},
+    {q:"What gas do plants absorb during photosynthesis?",o:["Oxygen","Nitrogen","Carbon dioxide","Hydrogen"],a:2,e:"Plants absorb CO₂ and release O₂ as a byproduct of photosynthesis."},
+    {q:"What is the powerhouse of the cell?",o:["Nucleus","Ribosome","Mitochondria","Golgi body"],a:2,e:"Mitochondria produce ATP through cellular respiration."},
+    {q:"What is the speed of light in a vacuum (approx)?",o:["300,000 km/s","150,000 km/s","600,000 km/s","30,000 km/s"],a:0,e:"Light travels at ~299,792 km/s — often rounded to 300,000 km/s."},
+    {q:"Which element has the atomic number 1?",o:["Helium","Oxygen","Hydrogen","Carbon"],a:2,e:"Hydrogen is the simplest and most abundant element in the universe."},
+    {q:"What force keeps planets in orbit around the sun?",o:["Electromagnetism","Gravity","Nuclear force","Friction"],a:1,e:"Gravity is the attractive force between masses, keeping orbits stable."},
+    {q:"What is the hardest natural substance on Earth?",o:["Quartz","Iron","Diamond","Titanium"],a:2,e:"Diamond scores 10 on the Mohs hardness scale — the highest possible."},
+    {q:"How many chambers does the human heart have?",o:["2","3","4","6"],a:2,e:"The heart has 4 chambers: left/right atria and left/right ventricles."},
+  ],
+  history: [
+    {q:"In what year did World War II end?",o:["1943","1944","1945","1946"],a:2,e:"WWII ended in 1945: V-E Day in May, V-J Day in September."},
+    {q:"Who was the first US President?",o:["John Adams","Thomas Jefferson","Benjamin Franklin","George Washington"],a:3,e:"George Washington served as the 1st US President from 1789 to 1797."},
+    {q:"The ancient city of Rome was said to be built on how many hills?",o:["5","6","7","8"],a:2,e:"The Seven Hills of Rome are a group of hills east of the Tiber river."},
+    {q:"Which empire was ruled by Julius Caesar?",o:["Greek","Roman","Ottoman","Byzantine"],a:1,e:"Julius Caesar was a Roman general and statesman in the first century BC."},
+    {q:"The Berlin Wall fell in what year?",o:["1987","1988","1989","1991"],a:2,e:"The Berlin Wall fell on November 9, 1989, symbolizing the end of the Cold War."},
+    {q:"Who painted the Sistine Chapel ceiling?",o:["Leonardo da Vinci","Raphael","Donatello","Michelangelo"],a:3,e:"Michelangelo painted the Sistine Chapel ceiling between 1508 and 1512."},
+    {q:"Which country first gave women the right to vote nationally?",o:["USA","UK","New Zealand","France"],a:2,e:"New Zealand was the first self-governing country to grant women's suffrage in 1893."},
+    {q:"What year did the Titanic sink?",o:["1910","1912","1914","1916"],a:1,e:"RMS Titanic sank on April 15, 1912 after hitting an iceberg."},
+    {q:"The Great Wall of China was primarily built to protect against invasions from which direction?",o:["South","East","West","North"],a:3,e:"The Great Wall ran along China's northern border to fend off nomadic invasions."},
+    {q:"Which ancient wonder was located in Alexandria?",o:["The Colossus","The Hanging Gardens","The Lighthouse","The Mausoleum"],a:2,e:"The Lighthouse of Alexandria was one of the tallest man-made structures for centuries."},
+  ],
+  geo: [
+    {q:"What is the capital of Australia?",o:["Sydney","Melbourne","Canberra","Perth"],a:2,e:"Canberra became Australia's capital in 1913 as a compromise between Sydney and Melbourne."},
+    {q:"Which is the world's largest ocean?",o:["Atlantic","Indian","Arctic","Pacific"],a:3,e:"The Pacific Ocean covers about 165 million km² — more than all landmasses combined."},
+    {q:"What is the longest river in the world?",o:["Amazon","Congo","Nile","Yangtze"],a:2,e:"The Nile stretches ~6,650 km through northeastern Africa."},
+    {q:"Which country has the most natural lakes?",o:["Russia","USA","China","Canada"],a:3,e:"Canada has around 60% of the world's freshwater lakes — over 2 million of them."},
+    {q:"Mount Everest is part of which mountain range?",o:["Andes","Alps","Rockies","Himalayas"],a:3,e:"Everest lies in the Himalayas on the Nepal–Tibet border."},
+    {q:"What is the smallest country in the world?",o:["Monaco","San Marino","Vatican City","Liechtenstein"],a:2,e:"Vatican City covers just 0.44 km² inside Rome."},
+    {q:"Which desert is the largest in the world?",o:["Sahara","Gobi","Arabian","Antarctic"],a:3,e:"Antarctica is technically the world's largest desert — cold deserts count too."},
+    {q:"The Amazon rainforest is primarily in which country?",o:["Colombia","Venezuela","Peru","Brazil"],a:3,e:"About 60% of the Amazon lies within Brazil's borders."},
+    {q:"Which African country has the most pyramids?",o:["Egypt","Libya","Ethiopia","Sudan"],a:3,e:"Sudan has around 200–255 pyramids — more than Egypt's ~138."},
+    {q:"What is the capital of Japan?",o:["Osaka","Kyoto","Tokyo","Hiroshima"],a:2,e:"Tokyo has been Japan's capital since 1869, when the Emperor moved there from Kyoto."},
+  ],
+  tech: [
+    {q:"What does 'HTTP' stand for?",o:["HyperText Transfer Protocol","High Transfer Text Process","Hyper Transfer Text Platform","Host Transfer Text Protocol"],a:0,e:"HTTP is the foundation of data communication on the World Wide Web."},
+    {q:"Which company developed the Python programming language?",o:["MIT","Sun Microsystems","Google","None — Guido van Rossum created it"],a:3,e:"Guido van Rossum created Python and first released it in 1991."},
+    {q:"What does 'CPU' stand for?",o:["Central Processing Unit","Computer Power Unit","Core Processing Utility","Central Program Unit"],a:0,e:"The CPU is the primary component that executes instructions in a computer."},
+    {q:"Which company created the iPhone?",o:["Samsung","Google","Apple","Sony"],a:2,e:"Apple launched the first iPhone on June 29, 2007, revolutionizing smartphones."},
+    {q:"What does 'RAM' stand for?",o:["Random Access Memory","Rapid Application Memory","Read And Modify","Runtime Access Module"],a:0,e:"RAM is volatile short-term memory that your computer uses for active tasks."},
+    {q:"What language is primarily used for styling web pages?",o:["HTML","JavaScript","Python","CSS"],a:3,e:"CSS (Cascading Style Sheets) controls the visual presentation of web pages."},
+    {q:"What year was the World Wide Web invented?",o:["1983","1989","1995","2001"],a:1,e:"Tim Berners-Lee invented the WWW in 1989 while working at CERN."},
+    {q:"What does 'AI' stand for in technology?",o:["Automated Input","Artificial Intelligence","Advanced Integration","Adaptive Interface"],a:1,e:"Artificial Intelligence refers to machines simulating human-like cognitive functions."},
+    {q:"Which company makes the Android operating system?",o:["Apple","Microsoft","Amazon","Google"],a:3,e:"Google acquired Android Inc. in 2005 and released Android in 2008."},
+    {q:"What does 'USB' stand for?",o:["Universal Serial Bus","Unified System Bridge","Ultra Speed Bandwidth","Universal Software Base"],a:0,e:"USB standardizes connections between computers and peripheral devices."},
+  ],
+  math: [
+    {q:"What is the value of π (pi) to two decimal places?",o:["3.12","3.14","3.16","3.18"],a:1,e:"Pi ≈ 3.14159… It's the ratio of a circle's circumference to its diameter."},
+    {q:"What is 12 × 12?",o:["132","142","144","146"],a:2,e:"12 × 12 = 144. This is called 12 squared."},
+    {q:"What is the square root of 144?",o:["11","12","13","14"],a:1,e:"√144 = 12, since 12 × 12 = 144."},
+    {q:"What is 25% of 200?",o:["25","40","50","75"],a:2,e:"25% of 200 = 0.25 × 200 = 50."},
+    {q:"How many sides does a hexagon have?",o:["5","6","7","8"],a:1,e:"A hexagon has 6 sides. Think of a honeycomb cell."},
+    {q:"What is the next prime number after 7?",o:["8","9","10","11"],a:3,e:"11 is prime — only divisible by 1 and itself. 8, 9, and 10 are all composite."},
+    {q:"What is 2 to the power of 10?",o:["512","1000","1024","2048"],a:2,e:"2¹⁰ = 1024. This is why a kilobyte = 1024 bytes in computing."},
+    {q:"What is the sum of interior angles in a triangle?",o:["90°","120°","180°","360°"],a:2,e:"All triangles have interior angles summing to exactly 180°."},
+    {q:"What is 15% of 80?",o:["10","12","14","15"],a:1,e:"15% of 80 = 0.15 × 80 = 12."},
+    {q:"What is the formula for the area of a circle?",o:["2πr","πr²","πd","2πr²"],a:1,e:"Area = πr² where r is the radius. Circumference = 2πr is the perimeter."},
+  ],
+  culture: [
+    {q:"Which film won the first Academy Award for Best Picture?",o:["Wings","Sunrise","The Jazz Singer","Ben-Hur"],a:0,e:"'Wings' (1927) won the first Best Picture Oscar at the 1st Academy Awards."},
+    {q:"Who wrote the novel '1984'?",o:["Aldous Huxley","Ray Bradbury","George Orwell","H.G. Wells"],a:2,e:"George Orwell published '1984' in 1949, coining terms like 'Big Brother' and 'doublethink'."},
+    {q:"Which band released the album 'Abbey Road'?",o:["The Rolling Stones","The Who","The Doors","The Beatles"],a:3,e:"'Abbey Road' was released by The Beatles in September 1969."},
+    {q:"In which country did the Olympic Games originate?",o:["Rome","Egypt","Greece","Persia"],a:2,e:"The ancient Olympics began in Olympia, Greece around 776 BC."},
+    {q:"What is the highest-grossing film of all time (not adjusted for inflation)?",o:["Titanic","Avengers: Endgame","Avatar","Star Wars: The Force Awakens"],a:2,e:"Avatar (2009, re-released 2022) holds the all-time worldwide box office record."},
+    {q:"Who painted the Mona Lisa?",o:["Michelangelo","Raphael","Caravaggio","Leonardo da Vinci"],a:3,e:"Leonardo da Vinci painted the Mona Lisa sometime between 1503 and 1519."},
+    {q:"Which TV show features the fictional town of Hawkins, Indiana?",o:["Dark","The OA","Stranger Things","Twin Peaks"],a:2,e:"Stranger Things, created by the Duffer Brothers, is set in Hawkins, Indiana."},
+    {q:"What is the best-selling video game of all time?",o:["Tetris","GTA V","Minecraft","Wii Sports"],a:2,e:"Minecraft has sold over 238 million copies across all platforms as of 2023."},
+    {q:"Which author created the character Sherlock Holmes?",o:["Agatha Christie","G.K. Chesterton","Arthur Conan Doyle","Edgar Allan Poe"],a:2,e:"Arthur Conan Doyle introduced Sherlock Holmes in 'A Study in Scarlet' (1887)."},
+    {q:"In the Harry Potter series, what shape is Harry Potter's scar?",o:["Star","Zigzag (lightning bolt)","Crescent","Cross"],a:1,e:"Harry's lightning bolt scar was caused by Voldemort's rebounding Avada Kedavra curse."},
+  ],
+};
+
+let currentTopic = null;
+let questions = [];
+let qi = 0;
+let correct = 0;
+let answers = [];
+let answered = false;
+let reviewVisible = false;
+
+function goHome() {
+  show('screen-home');
+  currentTopic = null;
+}
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function buildTopicGrid() {
+  const grid = document.getElementById('topic-grid');
+  grid.innerHTML = '';
+  TOPICS.forEach(t => {
+    const btn = document.createElement('button');
+    btn.className = 'topic-btn';
+    btn.innerHTML = `<span class="topic-icon" style="font-size:20px;">${t.icon}</span><span class="topic-name">${t.name}</span><span class="topic-count">10 questions</span>`;
+    btn.onclick = () => startQuiz(t.id);
+    grid.appendChild(btn);
+  });
+}
+
+function startQuiz(topicId) {
+  currentTopic = topicId;
+  questions = [...QUESTIONS[topicId]].sort(() => Math.random() - 0.5);
+  qi = 0; correct = 0; answers = []; reviewVisible = false;
+  const t = TOPICS.find(x => x.id === topicId);
+  document.getElementById('q-topic-label').textContent = t.icon + ' ' + t.name;
+  show('screen-quiz');
+  renderQ();
+}
+
+function renderQ() {
+  answered = false;
+  const q = questions[qi];
+  document.getElementById('q-counter').textContent = `${qi + 1} / ${questions.length}`;
+  document.getElementById('q-progress').style.width = `${(qi / questions.length) * 100}%`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('q-explanation').style.display = 'none';
+  document.getElementById('q-next').style.display = 'none';
+
+  const opts = document.getElementById('q-options');
+  opts.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  q.o.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = `<span class="opt-label">${letters[i]}</span>${opt}`;
+    btn.onclick = () => selectAnswer(i, btn);
+    opts.appendChild(btn);
+  });
+}
+
+function selectAnswer(idx, btn) {
+  if (answered) return;
+  answered = true;
+  const q = questions[qi];
+  const allBtns = document.querySelectorAll('.opt-btn');
+  allBtns.forEach(b => b.disabled = true);
+
+  const isCorrect = idx === q.a;
+  btn.classList.add(isCorrect ? 'correct' : 'wrong');
+  allBtns[q.a].classList.add('correct');
+
+  if (isCorrect) correct++;
+  answers.push({ q: q.q, chosen: q.o[idx], correct: q.o[q.a], right: isCorrect, explanation: q.e });
+
+  const exp = document.getElementById('q-explanation');
+  exp.textContent = q.e;
+  exp.style.display = 'block';
+
+  const nextBtn = document.getElementById('q-next');
+  nextBtn.textContent = qi + 1 < questions.length ? 'next question →' : 'see results →';
+  nextBtn.style.display = 'block';
+}
+
+function nextQ() {
+  qi++;
+  if (qi >= questions.length) { showResult(); return; }
+  renderQ();
+}
+
+function showResult() {
+  show('screen-result');
+  const total = questions.length;
+  const pct = Math.round((correct / total) * 100);
+  document.getElementById('score-num').textContent = correct;
+  document.getElementById('score-of').textContent = '/ ' + total;
+  document.getElementById('res-correct').textContent = correct;
+  document.getElementById('res-wrong').textContent = total - correct;
+  document.getElementById('res-pct').textContent = pct + '%';
+
+  const circumference = 2 * Math.PI * 42;
+  const offset = circumference - (pct / 100) * circumference;
+  document.getElementById('score-arc').style.strokeDashoffset = offset;
+  document.getElementById('score-arc').style.stroke = pct >= 80 ? 'var(--color-text-success)' : pct >= 50 ? 'var(--color-text-info)' : 'var(--color-text-danger)';
+
+  const msgs = pct === 100 ? ['Perfect score!','Flawless. You aced every question.']
+    : pct >= 80 ? ['Great job!','Solid performance — just a few to brush up on.']
+    : pct >= 60 ? ['Not bad!','A decent run — room to improve though.']
+    : pct >= 40 ? ['Keep going!','Some tough ones in there. Try again!']
+    : ['Better luck next time','A tricky set — give it another shot.'];
+  document.getElementById('result-title').textContent = msgs[0];
+  document.getElementById('result-sub').textContent = msgs[1];
+
+  document.getElementById('review-list').style.display = 'none';
+  reviewVisible = false;
+}
+
+function retryQuiz() { startQuiz(currentTopic); }
+
+function toggleReview() {
+  reviewVisible = !reviewVisible;
+  const list = document.getElementById('review-list');
+  if (reviewVisible) {
+    list.style.display = 'flex';
+    list.innerHTML = answers.map((a, i) => `
+      <div class="review-item ${a.right ? 'rr' : 'rw'}">
+        <div class="review-q">${i + 1}. ${a.q}</div>
+        <div class="review-a">${a.right ? 'Correct: ' : 'You answered: '}<strong>${a.chosen}</strong>${!a.right ? ` · Correct: <strong>${a.correct}</strong>` : ''}</div>
+        <div class="review-a" style="margin-top:4px;font-style:italic;">${a.explanation}</div>
+      </div>`).join('');
+  } else {
+    list.style.display = 'none';
+  }
+}
+
+buildTopicGrid();
+</script>
